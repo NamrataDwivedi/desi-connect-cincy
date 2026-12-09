@@ -105,7 +105,9 @@ create policy "Only admins can manage featured banners"
 -- 3. Update marketplace_feed view to also surface phone_number for tap-to-call
 -- -----------------------------------------------------------------------------
 
-create or replace view public.marketplace_feed
+drop view if exists public.marketplace_feed;
+
+create view public.marketplace_feed
 with (security_invoker = true) as
 select
   l.id,
