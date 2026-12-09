@@ -60,9 +60,9 @@ export default function SellerStudioScreen() {
             Chester, Blue Ash &amp; beyond can order with confidence.
           </Text>
           <View style={styles.stepList}>
-            <Text style={styles.stepItem}>1. Submit your business name, category &amp; WhatsApp number</Text>
+            <Text style={styles.stepItem}>1. Submit your phone, business &amp; private Cincy address check</Text>
             <Text style={styles.stepItem}>2. Community admin reviews &amp; grants your Verified Seller badge</Text>
-            <Text style={styles.stepItem}>3. Choose a Festive Pass ($49/14d) or Monthly Plan ($29/mo) &amp; go live</Text>
+            <Text style={styles.stepItem}>3. Choose a Festive Pass ($35/10d) or Regular Plan ($19/mo) &amp; go live</Text>
           </View>
           <Pressable
             onPress={() => router.push('/seller/verify')}

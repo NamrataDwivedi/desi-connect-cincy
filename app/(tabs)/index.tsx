@@ -26,6 +26,7 @@ export default function ExploreScreen() {
   const { profile, isDemoMode } = useAuth();
   const {
     listings,
+    banners,
     savedListingIds,
     isRefreshing,
     refreshMarketplace,
@@ -36,9 +37,11 @@ export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ListingCategory | 'all'>('all');
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('All Greater Cincinnati');
+  const [dateFilter, setDateFilter] = useState<'all' | 'weekend' | 'festive'>('all');
 
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const fiveDaysFromNow = Date.now() + 5 * 24 * 60 * 60 * 1000;
     return listings.filter((item) => {
       if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
       if (
@@ -46,6 +49,15 @@ export default function ExploreScreen() {
         item.neighborhood.toLowerCase() !== selectedNeighborhood.toLowerCase()
       ) {
         return false;
+      }
+      if (dateFilter === 'weekend') {
+        const endsSoon =
+          item.available_until !== null &&
+          new Date(item.available_until).getTime() <= fiveDaysFromNow;
+        if (!endsSoon && !item.is_boosted) return false;
+      }
+      if (dateFilter === 'festive') {
+        if (!item.is_festive_spotlight && item.category !== 'festive_specials') return false;
       }
       if (!q) return true;
       return (
@@ -55,12 +67,7 @@ export default function ExploreScreen() {
         item.neighborhood.toLowerCase().includes(q)
       );
     });
-  }, [listings, searchQuery, selectedCategory, selectedNeighborhood]);
-
-  const boostedCount = useMemo(
-    () => listings.filter((l) => l.is_boosted).length,
-    [listings]
-  );
+  }, [dateFilter, listings, searchQuery, selectedCategory, selectedNeighborhood]);
 
   const handleQuickWhatsApp = async (listing: MarketplaceListing) => {
     await recordWhatsAppClick(listing.id);
@@ -124,26 +131,43 @@ export default function ExploreScreen() {
             ) : null}
           </View>
 
-          {/* Festive & Boosted Deals Promo Banner */}
-          <Pressable
-            onPress={() => setSelectedCategory('festive_specials')}
-            style={styles.festiveBanner}
-            android_ripple={{ color: Colors.primaryDark }}
+          {/* Admin-Managed Featured Banners: Cincinnati Weekend Deals & Festive Specials */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.bannersStrip}
           >
-            <View style={styles.festiveBannerTextWrap}>
-              <View style={styles.festiveTagRow}>
-                <Ionicons name="sparkles" size={14} color="#FEF3C7" />
-                <Text style={styles.festiveTag}>FESTIVE SPECIALS &amp; BOOSTED DEALS</Text>
-              </View>
-              <Text style={styles.festiveHeadline}>
-                Pre-order Mithai, Home Kitchens &amp; Local Services across Cincy
-              </Text>
-              <Text style={styles.festiveSub}>
-                Direct Order Request or 1-tap WhatsApp chat with {boostedCount} featured deals live
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
-          </Pressable>
+            {banners.map((banner) => (
+              <Pressable
+                key={banner.id}
+                onPress={() => {
+                  if (banner.slug === 'cincinnati-weekend-deals') {
+                    setDateFilter('weekend');
+                    setSelectedCategory('all');
+                  } else if (banner.target_category) {
+                    setSelectedCategory(banner.target_category);
+                    setDateFilter('all');
+                  }
+                }}
+                style={[styles.festiveBanner, { backgroundColor: banner.accent_hex || Colors.primary }]}
+                android_ripple={{ color: Colors.primaryDark }}
+              >
+                <View style={styles.festiveBannerTextWrap}>
+                  <View style={styles.festiveTagRow}>
+                    <Ionicons name="sparkles" size={14} color="#FEF3C7" />
+                    <Text style={styles.festiveTag}>{banner.eyebrow}</Text>
+                  </View>
+                  <Text style={styles.festiveHeadline} numberOfLines={2}>
+                    {banner.title}
+                  </Text>
+                  <Text style={styles.festiveSub} numberOfLines={2}>
+                    {banner.subtitle}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+              </Pressable>
+            ))}
+          </ScrollView>
 
           {/* 4 Category Filter Pills */}
           <ScrollView
@@ -209,6 +233,30 @@ export default function ExploreScreen() {
             })}
           </ScrollView>
 
+          {/* Active Dates Filter Row */}
+          <View style={styles.dateFilterRow}>
+            {(
+              [
+                { id: 'all', label: 'All Active Dates' },
+                { id: 'weekend', label: 'This Weekend / Ending Soon' },
+                { id: 'festive', label: 'Festive Windows' },
+              ] as const
+            ).map((opt) => {
+              const active = dateFilter === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => setDateFilter(opt.id)}
+                  style={[styles.dateChip, active && styles.dateChipActive]}
+                >
+                  <Text style={[styles.dateChipText, active && styles.dateChipTextActive]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>
               {selectedCategory === 'all'
@@ -232,12 +280,13 @@ export default function ExploreScreen() {
         <EmptyState
           icon="search-outline"
           title="No matching listings in this area"
-          subtitle="Try switching back to All Greater Cincinnati or clearing your search filter."
+          subtitle="Try switching back to All Greater Cincinnati or clearing your active dates filter."
           actionLabel="Reset Filters"
           onAction={() => {
             setSearchQuery('');
             setSelectedCategory('all');
             setSelectedNeighborhood('All Greater Cincinnati');
+            setDateFilter('all');
           }}
         />
       }
@@ -301,13 +350,18 @@ const styles = StyleSheet.create({
     color: Colors.text,
     paddingVertical: 2,
   },
+  bannersStrip: {
+    gap: Spacing.md,
+    paddingBottom: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
   festiveBanner: {
+    width: 312,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.primary,
     borderRadius: Radii.lg,
     padding: Spacing.lg,
-    marginBottom: Spacing.md,
     ...AndroidElevation.raised,
   },
   festiveBannerTextWrap: {
@@ -336,6 +390,32 @@ const styles = StyleSheet.create({
     color: '#FFEDD5',
     fontSize: 12,
     marginTop: 4,
+  },
+  dateFilterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: Spacing.md,
+  },
+  dateChip: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  dateChipActive: {
+    backgroundColor: Colors.goldLight,
+    borderColor: Colors.gold,
+  },
+  dateChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  dateChipTextActive: {
+    color: '#92400E',
   },
   horizontalPills: {
     gap: 8,

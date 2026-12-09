@@ -27,6 +27,13 @@ const ALL_FULFILLMENT_TYPES: FulfillmentType[] = [
   'in_person_service',
 ];
 
+const EXPIRY_OPTIONS = [
+  { days: 3, label: '3 Days (Weekend)' },
+  { days: 7, label: '7 Days' },
+  { days: 10, label: '10 Days (Festive)' },
+  { days: 30, label: '30 Days' },
+] as const;
+
 export default function CreateListingScreen() {
   const router = useRouter();
   const { sellerProfile, isVerifiedSeller } = useAuth();
@@ -42,6 +49,7 @@ export default function CreateListingScreen() {
   const [dealBadge, setDealBadge] = useState('');
   const [neighborhood, setNeighborhood] = useState(sellerProfile?.neighborhood ?? 'Mason');
   const [fulfillmentTypes, setFulfillmentTypes] = useState<FulfillmentType[]>(['pickup']);
+  const [expiryDays, setExpiryDays] = useState<number>(10);
   const [isFestiveSpotlight, setIsFestiveSpotlight] = useState(category === 'festive_specials');
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,6 +85,10 @@ export default function CreateListingScreen() {
       return;
     }
 
+    const availableUntil = new Date(
+      Date.now() + expiryDays * 24 * 60 * 60 * 1000
+    ).toISOString();
+
     setSubmitting(true);
     const { error } = await createListing({
       category,
@@ -87,6 +99,7 @@ export default function CreateListingScreen() {
       dealBadge: dealBadge.trim() || undefined,
       neighborhood,
       fulfillmentTypes,
+      availableUntil,
       isFestiveSpotlight,
     });
     setSubmitting(false);
@@ -209,6 +222,21 @@ export default function CreateListingScreen() {
               >
                 <Text style={[styles.chipText, neighborhood === area && styles.chipTextActive]}>
                   {area}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Active Window / Auto-Expiry</Text>
+          <View style={styles.chipsWrap}>
+            {EXPIRY_OPTIONS.map((opt) => (
+              <Pressable
+                key={opt.days}
+                onPress={() => setExpiryDays(opt.days)}
+                style={[styles.chip, expiryDays === opt.days && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, expiryDays === opt.days && styles.chipTextActive]}>
+                  {opt.label}
                 </Text>
               </Pressable>
             ))}

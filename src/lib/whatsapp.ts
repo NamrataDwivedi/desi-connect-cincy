@@ -99,3 +99,20 @@ export async function openWhatsAppChat(rawPhone: string, message: string): Promi
     return false;
   }
 }
+
+export async function openPhoneCall(rawPhone: string): Promise<boolean> {
+  const digits = normalizeWhatsAppDigits(rawPhone);
+  if (!digits) {
+    Alert.alert('Phone Unavailable', 'This seller has not listed a phone number yet.');
+    return false;
+  }
+
+  const telUrl = `tel:+${digits}`;
+  try {
+    await Linking.openURL(telUrl);
+    return true;
+  } catch {
+    Alert.alert('Could Not Place Call', 'Unable to launch the phone dialer on this device.');
+    return false;
+  }
+}

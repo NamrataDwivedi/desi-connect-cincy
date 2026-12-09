@@ -1,4 +1,5 @@
 import type {
+  FeaturedBanner,
   MarketplaceListing,
   OrderRequest,
   Profile,
@@ -10,6 +11,31 @@ import { DEFAULT_MONETIZATION_PLANS } from '../constants/plans';
 const nowIso = new Date().toISOString();
 const plusDays = (days: number) =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+export const DEMO_BANNERS: FeaturedBanner[] = [
+  {
+    id: 'banner-weekend-deals',
+    slug: 'cincinnati-weekend-deals',
+    eyebrow: 'CINCINNATI WEEKEND DEALS',
+    title: 'Fresh Biryani Packs, Saturday Curry Leaves & Flash Offers',
+    subtitle: 'Curated & boosted local deals across Mason, West Chester, Blue Ash & Sharonville.',
+    target_category: 'restaurant_offers',
+    accent_hex: '#0F766E',
+    priority: 20,
+    is_active: true,
+  },
+  {
+    id: 'banner-festive-spotlight',
+    slug: 'festive-specials-spotlight',
+    eyebrow: 'FESTIVE SPECIALS SPOTLIGHT',
+    title: 'Pre-Order Diwali Mithai, Pooja Hampers & Mehendi Slots',
+    subtitle: 'Direct Order Request or 1-tap WhatsApp & Call with Verified Cincy Sellers.',
+    target_category: 'festive_specials',
+    accent_hex: '#D9531E',
+    priority: 10,
+    is_active: true,
+  },
+];
 
 export const DEMO_CUSTOMER_PROFILE: Profile = {
   id: 'demo-customer-001',
@@ -69,12 +95,14 @@ export const DEMO_SELLER_STOREFRONTS: Record<string, SellerProfile> = {
     primary_category: 'festive_specials',
     neighborhood: 'Mason',
     city: 'Cincinnati, OH',
+    phone_number: '15135550188',
     whatsapp_number: '15135550188',
     instagram_handle: '@ananyascincykitchen',
     website_url: null,
     verification_status: 'approved',
     verification_doc_url: 'https://example.com/ohio-cottage-food-cert',
     verification_notes: 'Verified Mason resident & active community caterer since 2023.',
+    cottage_food_acknowledged: true,
     rejection_reason: null,
     verified_at: nowIso,
     verified_by: 'demo-admin-001',
@@ -90,12 +118,14 @@ export const DEMO_SELLER_STOREFRONTS: Record<string, SellerProfile> = {
     primary_category: 'local_services',
     neighborhood: 'West Chester',
     city: 'Cincinnati, OH',
+    phone_number: '15135550166',
     whatsapp_number: '15135550166',
     instagram_handle: '@hennabymeeracincy',
     website_url: null,
     verification_status: 'pending',
     verification_doc_url: 'https://instagram.com/hennabymeeracincy',
     verification_notes: 'Portfolio links and Cincy community references attached.',
+    cottage_food_acknowledged: true,
     rejection_reason: null,
     verified_at: null,
     verified_by: null,
@@ -111,8 +141,8 @@ export const DEMO_SUBSCRIPTIONS: SellerSubscription[] = [
     plan_id: DEFAULT_MONETIZATION_PLANS[0].id,
     status: 'active',
     starts_at: nowIso,
-    ends_at: plusDays(12),
-    amount_paid_cents: 4900,
+    ends_at: plusDays(8),
+    amount_paid_cents: 3500,
     payment_provider: 'manual_v1',
     payment_reference: 'ZELLE-CINCY-8821',
     notes: 'Festive Pass active for seasonal sweets pre-orders',

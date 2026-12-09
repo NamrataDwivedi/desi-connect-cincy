@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
+  FeaturedBanner,
   FulfillmentType,
   ListingCategory,
   MarketplaceListing,
@@ -10,7 +11,12 @@ import type {
   SellerSubscription,
 } from '../types/database';
 import { DEFAULT_MONETIZATION_PLANS } from '../constants/plans';
-import { DEMO_LISTINGS, DEMO_ORDER_REQUESTS, DEMO_SUBSCRIPTIONS } from '../data/mockData';
+import {
+  DEMO_BANNERS,
+  DEMO_LISTINGS,
+  DEMO_ORDER_REQUESTS,
+  DEMO_SUBSCRIPTIONS,
+} from '../data/mockData';
 import { useAuth } from './AuthContext';
 
 export interface CreateListingInput {
@@ -23,6 +29,7 @@ export interface CreateListingInput {
   dealBadge?: string;
   neighborhood: string;
   fulfillmentTypes: FulfillmentType[];
+  availableUntil?: string | null;
   whatsappOverride?: string;
   isFestiveSpotlight?: boolean;
 }
@@ -39,6 +46,7 @@ export interface CreateOrderRequestInput {
 
 interface MarketplaceContextValue {
   listings: MarketplaceListing[];
+  banners: FeaturedBanner[];
   plans: MonetizationPlan[];
   subscriptions: SellerSubscription[];
   orderRequests: OrderRequest[];
@@ -80,6 +88,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const [listings, setListings] = useState<MarketplaceListing[]>(
     isSupabaseConfigured ? [] : sortMarketplaceFeed(DEMO_LISTINGS)
   );
+  const [banners, setBanners] = useState<FeaturedBanner[]>(DEMO_BANNERS);
   const [plans, setPlans] = useState<MonetizationPlan[]>(DEFAULT_MONETIZATION_PLANS);
   const [subscriptions, setSubscriptions] = useState<SellerSubscription[]>(
     isSupabaseConfigured ? [] : DEMO_SUBSCRIPTIONS
@@ -100,9 +109,14 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
     setIsRefreshing(true);
     try {
-      const [{ data: feedData }, { data: plansData }] = await Promise.all([
+      const [{ data: feedData }, { data: plansData }, { data: bannerData }] = await Promise.all([
         supabase.from('marketplace_feed').select('*'),
         supabase.from('monetization_plans').select('*').eq('is_active', true),
+        supabase
+          .from('featured_banners')
+          .select('*')
+          .eq('is_active', true)
+          .order('priority', { ascending: false }),
       ]);
 
       if (feedData) {
@@ -110,6 +124,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       }
       if (plansData && plansData.length > 0) {
         setPlans(plansData as MonetizationPlan[]);
+      }
+      if (bannerData && bannerData.length > 0) {
+        setBanners(bannerData as FeaturedBanner[]);
       }
 
       if (profile?.id) {
@@ -193,9 +210,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           neighborhood: input.neighborhood,
           fulfillment_types: input.fulfillmentTypes,
           available_from: now,
-          available_until: null,
+          available_until: input.availableUntil ?? null,
           image_urls: [],
           contact_whatsapp: input.whatsappOverride?.trim() || sellerProfile.whatsapp_number,
+          contact_phone: sellerProfile.phone_number || sellerProfile.whatsapp_number,
           is_festive_spotlight: Boolean(input.isFestiveSpotlight),
           status: 'published',
           views_count: 1,
@@ -228,6 +246,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           deal_badge: input.dealBadge?.trim() || null,
           neighborhood: input.neighborhood,
           fulfillment_types: input.fulfillmentTypes,
+          available_until: input.availableUntil ?? null,
           whatsapp_override: input.whatsappOverride?.trim() || null,
           is_festive_spotlight: Boolean(input.isFestiveSpotlight),
           status: 'published',
@@ -517,6 +536,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const value = useMemo<MarketplaceContextValue>(
     () => ({
       listings,
+      banners,
       plans,
       subscriptions,
       orderRequests,
@@ -533,6 +553,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       toggleSaveListing,
     }),
     [
+      banners,
       createListing,
       createOrderRequest,
       getListingById,

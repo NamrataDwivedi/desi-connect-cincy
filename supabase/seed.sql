@@ -1,9 +1,9 @@
 -- =============================================================================
 -- Desi Connect Cincy - Seed Data
--- Monetization Tiers:
---   1. Short-term Festive Pass (higher seasonal rate)
---   2. Regular Monthly Seller Plan
---   3. Visibility / Boosted Deals (per-listing add-ons)
+-- Monetization Tiers (aligned to v1 Cincinnati pricing strategy):
+--   1. Short-Term Festive / Pop-Up Pass ($35 / 10 days — higher daily rate, $20-$40 range)
+--   2. Regular Local Seller Plan ($19 / 30 days — everyday $15-$25/mo range)
+--   3. Cincinnati Weekend Deals & Spotlight Boosts ($9 / 3d, $19 / 7d)
 -- =============================================================================
 
 insert into public.monetization_plans (
@@ -21,57 +21,57 @@ insert into public.monetization_plans (
 )
 values
   (
-    'festive-pass-14d',
-    'Short-Term Festive Pass',
+    'festive-pass-10d',
+    'Festive / Pop-Up Pass',
     'festive_pass',
-    'High-visibility 14-day seasonal pass for Diwali, Holi, Navratri, Raksha Bandhan, Eid & festival pop-ups. Higher short-term rate with no recurring commitment.',
-    4900,
+    'Short-term, high-visibility 10-day spotlight for Diwali, Holi, Rakhi, Navratri & Eid sellers. Higher per-day seasonal rate with zero recurring subscription.',
+    3500,
     'USD',
-    14,
+    10,
     10,
     80,
     '[
-      "14-day peak festival storefront & up to 10 active listings",
-      "Featured placement in Festive Specials tab",
+      "10-day peak festival storefront & up to 10 active listings",
+      "Featured placement in Festive Specials tab & Festive Banner",
       "Festival Spotlight badge on all active listings",
-      "Direct Order Requests + 1-tap WhatsApp handoff",
-      "Zero recurring subscription — renew only for the festivals you sell"
+      "Direct Order Requests + 1-tap WhatsApp & Call handoff",
+      "No recurring subscription — pay only for festivals you sell"
     ]'::jsonb,
     true
   ),
   (
     'monthly-seller-regular',
-    'Regular Monthly Seller Plan',
+    'Regular Local Seller Plan',
     'monthly_seller',
-    'Everyday storefront for Cincinnati home kitchens, local produce growers, Mehendi & service providers, and Indian restaurants.',
-    2900,
+    'Lower effective monthly rate for year-round Cincinnati produce growers, tiffin/home bakers, Mehendi artists, tailors, tutors & Indian restaurants.',
+    1900,
     'USD',
     30,
     15,
     40,
     '[
-      "30-day active Verified Seller storefront",
+      "30-day active Verified Seller storefront ($0.63/day effective rate)",
       "Up to 15 concurrent listings across all 4 categories",
-      "Direct Order Request inbox & customer status updates",
-      "1-tap WhatsApp handoff with prefilled inquiry templates",
-      "Monthly views, WhatsApp clicks & order request insights"
+      "Direct Order Request / Booking inbox with Accept & Decline tracking",
+      "1-tap WhatsApp & Phone Call handoff with prefilled inquiry templates",
+      "Views, WhatsApp clicks & order request insights per listing"
     ]'::jsonb,
     true
   ),
   (
     'boost-deal-3d',
-    'Weekend Deal Boost (3 Days)',
+    'Cincinnati Weekend Deals Boost (3 Days)',
     'boost_addon',
-    'Pin one listing near the top of the Home & Category feeds for 72 hours — ideal for weekend biryani, fresh curry leaves, or last-minute Mehendi slots.',
+    'Pin one listing to the top of the feed and feature it in the Cincinnati Weekend Deals banner for 72 hours — ideal for biryani drops, produce batches, or open Mehendi slots.',
     900,
     'USD',
     3,
     null,
     120,
     '[
-      "72-hour priority boost in Home Feed & Category tab",
-      "Highlighted Boosted Deal badge on listing card",
-      "Great for weekend specials & limited-batch home kitchen drops"
+      "72-hour pinned placement at top of Home & Category feeds",
+      "Eligible for the Cincinnati Weekend Deals banner",
+      "Highlighted Boosted Deal badge on listing card"
     ]'::jsonb,
     true
   ),
@@ -79,15 +79,15 @@ values
     'boost-deal-7d',
     'Top Spotlight Boost (7 Days)',
     'boost_addon',
-    'Maximum 7-day visibility boost across Greater Cincinnati neighborhoods with top-of-feed placement and Featured Deal tag.',
+    'Maximum 7-day visibility boost across Greater Cincinnati neighborhoods with highest feed ranking weight and Featured Deal spotlight.',
     1900,
     'USD',
     7,
     null,
     160,
     '[
-      "7-day top-priority placement in Home & Category feeds",
-      "Featured Deal spotlight ribbon & priority ranking",
+      "7-day highest-priority placement in Home & Category feeds",
+      "Featured Deal spotlight ribbon & weekend promo placement",
       "Best value for restaurant promotions & festival pre-orders"
     ]'::jsonb,
     true
@@ -101,6 +101,47 @@ on conflict (slug) do update set
   max_active_listings = excluded.max_active_listings,
   priority_weight = excluded.priority_weight,
   features = excluded.features,
+  is_active = excluded.is_active;
+
+-- Seed Admin-managed Featured Banners
+insert into public.featured_banners (
+  slug,
+  eyebrow,
+  title,
+  subtitle,
+  target_category,
+  accent_hex,
+  priority,
+  is_active
+)
+values
+  (
+    'cincinnati-weekend-deals',
+    'CINCINNATI WEEKEND DEALS',
+    'Fresh Biryani Packs, Saturday Curry Leaves & Flash Offers',
+    'Curated & boosted local deals across Mason, West Chester, Blue Ash & Sharonville.',
+    'restaurant_offers',
+    '#0F766E',
+    20,
+    true
+  ),
+  (
+    'festive-specials-spotlight',
+    'FESTIVE SPECIALS SPOTLIGHT',
+    'Pre-Order Diwali Mithai, Pooja Hampers & Mehendi Slots',
+    'Direct Order Requests or 1-tap WhatsApp & Call with Verified Cincinnati Sellers.',
+    'festive_specials',
+    '#D9531E',
+    10,
+    true
+  )
+on conflict (slug) do update set
+  eyebrow = excluded.eyebrow,
+  title = excluded.title,
+  subtitle = excluded.subtitle,
+  target_category = excluded.target_category,
+  accent_hex = excluded.accent_hex,
+  priority = excluded.priority,
   is_active = excluded.is_active;
 
 -- -----------------------------------------------------------------------------

@@ -56,17 +56,44 @@ export interface SellerProfile {
   primary_category: ListingCategory;
   neighborhood: string;
   city: string;
+  phone_number?: string | null;
   whatsapp_number: string;
   instagram_handle: string | null;
   website_url: string | null;
   verification_status: SellerVerificationStatus;
   verification_doc_url: string | null;
   verification_notes: string | null;
+  cottage_food_acknowledged?: boolean;
   rejection_reason: string | null;
   verified_at: string | null;
   verified_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface SellerVerificationSubmissionRecord {
+  id: string;
+  seller_id: string;
+  legal_full_name: string;
+  private_street_address: string;
+  zip_code: string;
+  id_proof_storage_path: string | null;
+  address_proof_storage_path: string | null;
+  cottage_food_acknowledged: boolean;
+  reviewer_notes: string | null;
+  submitted_at: string;
+}
+
+export interface FeaturedBanner {
+  id: string;
+  slug: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  target_category: ListingCategory | null;
+  accent_hex: string;
+  priority: number;
+  is_active: boolean;
 }
 
 export interface MonetizationPlan {
@@ -115,6 +142,7 @@ export interface MarketplaceListing {
   available_until: string | null;
   image_urls: string[];
   contact_whatsapp: string;
+  contact_phone?: string;
   is_festive_spotlight: boolean;
   status: ListingStatus;
   views_count: number;

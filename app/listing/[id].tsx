@@ -19,8 +19,38 @@ import { useAuth } from '../../src/contexts/AuthContext';
 import { useMarketplace } from '../../src/contexts/MarketplaceContext';
 import { StatusBadge } from '../../src/components/StatusBadge';
 import { EmptyState } from '../../src/components/EmptyState';
-import { buildListingInquiryMessage, openWhatsAppChat } from '../../src/lib/whatsapp';
-import type { FulfillmentType, OrderRequest } from '../../src/types/database';
+import { buildListingInquiryMessage, openPhoneCall, openWhatsAppChat } from '../../src/lib/whatsapp';
+import type { FulfillmentType, ListingCategory, OrderRequest } from '../../src/types/database';
+
+const CATEGORY_CTA_COPY: Record<
+  ListingCategory,
+  { heading: string; button: string; subtitle: string }
+> = {
+  festive_specials: {
+    heading: 'Send a Direct Pre-Order Request',
+    button: 'Send Direct Order Request',
+    subtitle:
+      'Reserve your festive quantity & pickup slot directly with the seller — then optionally follow up on WhatsApp with your request reference.',
+  },
+  produce_home_kitchen: {
+    heading: 'Send a Direct Order Request',
+    button: 'Send Direct Order Request',
+    subtitle:
+      'Log your quantity, pickup/delivery preference & dietary notes directly with the verified home kitchen.',
+  },
+  local_services: {
+    heading: 'Request a Service Booking',
+    button: 'Send Booking Request',
+    subtitle:
+      'Share your event date, group size & location in Cincinnati — then confirm details on WhatsApp or phone.',
+  },
+  restaurant_offers: {
+    heading: 'Claim Offer / Pre-Order Request',
+    button: 'Claim Community Offer',
+    subtitle:
+      'Lock in this Desi Connect Cincy offer for pickup or dine-in and show your reference ID at the restaurant.',
+  },
+};
 
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -185,24 +215,44 @@ export default function ListingDetailScreen() {
             </Text>
           </View>
 
-          {/* Instant WhatsApp Handoff CTA */}
-          <Pressable
-            onPress={() => handleDirectWhatsApp()}
-            style={styles.waPrimaryBtn}
-            android_ripple={{ color: Colors.whatsappDark }}
-          >
-            <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-            <Text style={styles.waPrimaryBtnText}>Chat / Order Instantly on WhatsApp</Text>
-          </Pressable>
+          {/* Instant WhatsApp & Call Handoff CTAs */}
+          <View style={styles.contactRow}>
+            <Pressable
+              onPress={() => handleDirectWhatsApp()}
+              style={[styles.waPrimaryBtn, styles.flex]}
+              android_ripple={{ color: Colors.whatsappDark }}
+            >
+              <Ionicons name="logo-whatsapp" size={19} color="#FFFFFF" />
+              <Text style={styles.waPrimaryBtnText}>WhatsApp Seller</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => openPhoneCall(listing.contact_phone || listing.contact_whatsapp)}
+              style={styles.callBtn}
+              android_ripple={{ color: Colors.secondaryLight }}
+            >
+              <Ionicons name="call-outline" size={19} color={Colors.secondary} />
+              <Text style={styles.callBtnText}>Call</Text>
+            </Pressable>
+          </View>
+
+          {listing.category === 'festive_specials' ||
+          listing.category === 'produce_home_kitchen' ? (
+            <View style={styles.disclaimerBox}>
+              <Ionicons name="information-circle-outline" size={16} color={Colors.textSecondary} />
+              <Text style={styles.disclaimerText}>
+                Desi Connect Cincy is a verified local discovery &amp; inquiry platform. Homemade
+                food sellers are independently responsible for Ohio Cottage Food / local food safety
+                compliance. Confirm ingredients, allergens &amp; payment directly with the seller.
+              </Text>
+            </View>
+          ) : null}
         </View>
 
-        {/* Hybrid Model: Structured Direct Order Request Form */}
+        {/* Hybrid Model: Structured Direct Order Request / Booking / Claim Offer Form */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Or Send a Direct Order Request</Text>
-          <Text style={styles.sectionSub}>
-            Log your quantity, date &amp; pickup preference directly with the seller — then optionally
-            continue on WhatsApp with your request reference number.
-          </Text>
+          <Text style={styles.sectionTitle}>{CATEGORY_CTA_COPY[listing.category].heading}</Text>
+          <Text style={styles.sectionSub}>{CATEGORY_CTA_COPY[listing.category].subtitle}</Text>
 
           {submittedRequest ? (
             <View style={styles.successBox}>
@@ -213,9 +263,8 @@ export default function ListingDetailScreen() {
                 </Text>
               </View>
               <Text style={styles.successCopy}>
-                Your Direct Order Request has been saved and shared with{' '}
-                {listing.seller_business_name}. Tap below to notify them immediately on WhatsApp
-                with your reference ID.
+                Your request has been saved and shared with {listing.seller_business_name}. Tap
+                below to notify them immediately on WhatsApp with your reference ID.
               </Text>
               <Pressable
                 onPress={() => handleDirectWhatsApp(submittedRequest)}
@@ -309,7 +358,7 @@ export default function ListingDetailScreen() {
               >
                 <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.primaryBtnText}>
-                  {submitting ? 'Sending Request...' : 'Send Direct Order Request'}
+                  {submitting ? 'Sending Request...' : CATEGORY_CTA_COPY[listing.category].button}
                 </Text>
               </Pressable>
             </>
@@ -425,6 +474,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 6,
   },
+  contactRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
   waPrimaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -433,11 +487,44 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.whatsapp,
     borderRadius: Radii.pill,
     paddingVertical: 14,
+    paddingHorizontal: Spacing.md,
   },
   waPrimaryBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
+  },
+  callBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: Colors.secondaryLight,
+    borderWidth: 1,
+    borderColor: Colors.secondary,
+    borderRadius: Radii.pill,
+    paddingVertical: 14,
+    paddingHorizontal: Spacing.lg,
+  },
+  callBtnText: {
+    color: Colors.secondary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  disclaimerBox: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: Spacing.md,
+    padding: Spacing.sm,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Radii.sm,
+    alignItems: 'flex-start',
+  },
+  disclaimerText: {
+    flex: 1,
+    fontSize: 11,
+    color: Colors.textSecondary,
+    lineHeight: 16,
   },
   sectionTitle: {
     fontSize: 17,

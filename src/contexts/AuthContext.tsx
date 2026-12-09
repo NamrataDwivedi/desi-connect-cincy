@@ -35,10 +35,15 @@ export interface SellerVerificationSubmission {
   description: string;
   primary_category: ListingCategory;
   neighborhood: string;
+  phone_number?: string;
   whatsapp_number: string;
   instagram_handle?: string;
+  legal_full_name?: string;
+  private_street_address?: string;
+  zip_code?: string;
   verification_doc_url?: string;
   verification_notes?: string;
+  cottage_food_acknowledged?: boolean;
 }
 
 interface AuthContextValue {
@@ -289,12 +294,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             primary_category: payload.primary_category,
             neighborhood: payload.neighborhood,
             city: 'Cincinnati, OH',
+            phone_number: payload.phone_number?.trim() || payload.whatsapp_number.trim(),
             whatsapp_number: payload.whatsapp_number.trim(),
             instagram_handle: payload.instagram_handle?.trim() || null,
             website_url: null,
             verification_status: 'pending',
             verification_doc_url: payload.verification_doc_url?.trim() || null,
             verification_notes: payload.verification_notes?.trim() || null,
+            cottage_food_acknowledged: Boolean(payload.cottage_food_acknowledged),
             rejection_reason: null,
             verified_at: null,
             verified_by: null,
@@ -322,16 +329,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           description: payload.description.trim() || null,
           primary_category: payload.primary_category,
           neighborhood: payload.neighborhood,
+          phone_number: payload.phone_number?.trim() || payload.whatsapp_number.trim(),
           whatsapp_number: payload.whatsapp_number.trim(),
           instagram_handle: payload.instagram_handle?.trim() || null,
           verification_doc_url: payload.verification_doc_url?.trim() || null,
           verification_notes: payload.verification_notes?.trim() || null,
+          cottage_food_acknowledged: Boolean(payload.cottage_food_acknowledged),
           verification_status: 'pending',
         },
         { onConflict: 'id' }
       );
 
       if (error) return { error: error.message };
+
+      // Store private street address & ID/address proof references in the Admin+Self-only table
+      if (payload.private_street_address?.trim() || payload.legal_full_name?.trim()) {
+        const { error: privErr } = await supabase
+          .from('seller_verification_submissions')
+          .upsert(
+            {
+              seller_id: profile.id,
+              legal_full_name: payload.legal_full_name?.trim() || profile.full_name || payload.business_name.trim(),
+              private_street_address: payload.private_street_address?.trim() || 'Provided offline',
+              zip_code: payload.zip_code?.trim() || '45040',
+              id_proof_storage_path: payload.verification_doc_url?.trim() || null,
+              cottage_food_acknowledged: Boolean(payload.cottage_food_acknowledged),
+            },
+            { onConflict: 'seller_id' }
+          );
+        if (privErr) return { error: privErr.message };
+      }
+
       await loadRemoteProfile(profile.id);
       return {};
     },
